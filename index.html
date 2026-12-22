@@ -27,6 +27,7 @@
     </div>
     <header>
       <div class="hud frame">
+        <div class="points"><img src="assets/star.png" alt=""><span data-text="score">Score</span> <b id="score">00000</b></div>
         <div><img src="assets/lotus.png" alt=""><span data-text="merit">Karma</span> <b id="merit">000</b></div>
         <div><img src="assets/lock.png" alt=""><span data-text="bans">Bans</span> <b id="bans">000</b></div>
       </div>
@@ -35,6 +36,7 @@
         <button class="frame" id="music" aria-label="Background music" aria-pressed="false" title="Play music"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
         <button class="frame" id="sound" aria-label="All sound" aria-pressed="true" title="Mute sound"><img src="assets/sound.png" alt=""></button>
         <button class="frame" id="book" aria-label="Ban Log" title="Ban Log" aria-haspopup="dialog"><img src="assets/book.png" alt=""></button>
+        <a class="frame" id="github" href="https://github.com/lov-team/noClaude" target="_blank" rel="noopener noreferrer" aria-label="GitHub · lov-team/noClaude" title="lov-team/noClaude">GitHub</a>
       </div>
     </header>
     <h1><img src="assets/title-en.png" alt="Claude Karma"></h1>
@@ -63,13 +65,21 @@
       </button>
       <div class="stamp" aria-hidden="true" data-text="stamp">BANNED</div>
       <div id="effects" aria-hidden="true"></div>
-      <div id="rating" aria-hidden="true" hidden><span></span> <b></b></div>
+      <div id="rating" aria-hidden="true" hidden>
+        <span></span> <b></b>
+        <div id="combo" hidden><span></span> <span data-text="combo">COMBO</span></div>
+      </div>
     </div>
     <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="controls">
       <button id="action"><span data-text="whack">Bonk Claude</span></button>
-      <div class="hint"><span id="hint" data-text="whackHint">Hit 3 beats to unlock DJ mode</span><span class="keyboard"> <span data-text="keyHint">or press</span> <kbd data-text="space">Space</kbd></span></div>
+      <div class="hint">
+        <span id="result"><span data-text="score">Score</span> <b></b> · </span>
+        <span id="hint" data-text="whackHint">Score on 3 beats to DJ</span>
+        <span class="keyboard"><span data-text="keyHint">or press</span> <kbd data-text="space">Space</kbd></span>
+      </div>
     </div>
+    <button id="story" class="frame" hidden><img src="assets/lock.png" alt=""><span data-text="endRound">End round</span></button>
   </main>
   <dialog aria-labelledby="log-title">
     <div class="log-heading"><h2 id="log-title" data-text="book">Ban Log</h2><button id="close" aria-label="Close ban log">×</button></div>

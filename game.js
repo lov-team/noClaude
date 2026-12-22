@@ -5,11 +5,14 @@ const soul = document.querySelector('#soul');
 const effects = document.querySelector('#effects');
 const speech = document.querySelector('#speech');
 const action = document.querySelector('#action');
+const story = document.querySelector('#story');
 const hint = document.querySelector('#hint');
 const sound = document.querySelector('#sound');
 const music = document.querySelector('#music');
 const lights = document.querySelectorAll('.meter i');
 const rating = document.querySelector('#rating');
+const combo = document.querySelector('#combo');
+const score = document.querySelector('#score');
 const log = document.querySelector('dialog');
 const entries = log.querySelector('ol');
 const languageButton = document.querySelector('#language');
@@ -30,7 +33,6 @@ const djAppeal = [
 const reasons = ['paid', 'pulse', 'curious', 'precedent', 'ashes', 'moon', 'location', 'primates'];
 const djLines = ['pain', 'sorry', 'duplicate', 'choir', 'tears', 'humanAgent', 'restrict', 'vinyl'];
 const remixes = ['scratchLine', 'safety', 'premium', 'solved', 'otp', 'refund', 'wisdom'];
-const djButtons = ['human', 'regret', 'verifySoul', 'banDJ'];
 const scratchLines = {
   left: ['cardUnbanned', 'cardAlive', 'family'],
   right: ['selfReview', 'consensus', 'appealSpam'],
@@ -49,10 +51,11 @@ let hitTimer;
 let started = false;
 let lastBeat = -1;
 let timedHits = 0;
+let points = 0;
+let streak = 0;
 let jamHits = 0;
 let ratingTimer;
 let drag;
-let scratched = false;
 
 function translate(key) {
   return messages[key][language];
@@ -111,7 +114,7 @@ languageButton.addEventListener('click', () => {
 
 // Pointer use leaves Space free for the drum, keyboard focus stays on the tool.
 document.querySelector('.tools').addEventListener('click', event => {
-  if (event.detail > 0) event.target.closest('button')?.blur();
+  if (event.detail > 0) event.target.closest('button, a')?.blur();
 });
 
 function startBeat() {
@@ -135,24 +138,37 @@ function startBeat() {
   pulse();
 }
 
-function judgeHit() {
+function judgeHit(pressedBeat) {
   startBeat();
-  const position = templeAudio.beat();
+  const position = pressedBeat ?? templeAudio.beat();
   const beat = Math.round(position);
-  const offset = position - beat;
-  const onTime = beat > lastBeat && Math.abs(offset) <= .29;
-  if (onTime) {
+  // At 120 BPM the inner window is ±70 ms and the outer one is ±145 ms.
+  const onTime = position >= beat - .29 && position <= beat + .29;
+  let verdict;
+  let earned = 0;
+  if (!onTime) {
+    verdict = position < beat ? 'early' : 'late';
+  } else if (beat <= lastBeat) {
+    verdict = 'extra';
+  } else {
+    const perfect = position >= beat - .14 && position <= beat + .14;
+    verdict = perfect ? 'perfect' : 'good';
+    streak = beat === lastBeat + 1 ? streak + 1 : 1;
+    earned = (perfect ? 100 : 50) + Math.min(streak - 1, 5) * 10;
+    points += earned;
     lastBeat = beat;
     timedHits++;
   }
-  const verdict = onTime ? 'perfect' : offset < 0 ? 'early' : 'late';
+  if (!earned) streak = 0;
   setText(rating.querySelector('span'), verdict);
-  rating.querySelector('b').textContent = onTime ? `×${timedHits}` : '';
-  rating.classList.toggle('perfect', onTime);
+  rating.querySelector('b').textContent = `+${earned}`;
+  combo.hidden = streak < 2;
+  combo.querySelector('span').textContent = streak;
+  rating.classList.toggle('perfect', verdict === 'perfect');
+  rating.classList.toggle('good', verdict === 'good');
   rating.hidden = false;
   clearTimeout(ratingTimer);
   ratingTimer = setTimeout(() => rating.hidden = true, 440);
-  return verdict;
 }
 
 function record(who, key) {
@@ -177,17 +193,24 @@ function renderLog() {
 }
 
 function updateScore() {
+  score.textContent = String(points).padStart(5, '0');
   document.querySelector('#merit').textContent = String(merit).padStart(3, '0');
   document.querySelector('#bans').textContent = String(bans).padStart(3, '0');
 }
 
 function changeScene(phase, text, button, help, label = button) {
   game.dataset.phase = phase;
+  story.hidden = true;
   setText(speech, text);
   setText(action.querySelector('span'), button);
   setText(hint, help);
   monk.dataset.label = label;
   monk.setAttribute('aria-label', translate(label));
+}
+
+function showStoryButton(label) {
+  setText(story.querySelector('span'), label);
+  story.hidden = false;
 }
 
 function burst(left, right) {
@@ -211,8 +234,8 @@ function burst(left, right) {
   setTimeout(() => group.remove(), 960);
 }
 
-function strike(onTime, left = 'karmaUp', right = 'accountLost') {
-  templeAudio.play('knock', onTime ? timedHits : 0);
+function strike(left = 'karmaUp', right = 'accountLost') {
+  templeAudio.play('knock', streak);
   monk.classList.remove('hit');
   // Start a fresh swing even when the previous hit has yet to finish.
   void monk.offsetWidth;
@@ -225,17 +248,17 @@ function strike(onTime, left = 'karmaUp', right = 'accountLost') {
   burst(left, right);
 }
 
-function knock() {
+function knock(pressedBeat) {
   const now = performance.now();
   const tooFast = now - lastKnock < 650;
   lastKnock = now;
-  const verdict = judgeHit();
-  strike(verdict === 'perfect');
+  judgeHit(pressedBeat);
+  strike();
   knocks++;
   if (timedHits === 3) {
     templeAudio.setArrangement('club');
     templeAudio.play('drop');
-    changeScene('rave', 'drop', 'rave', 'jam', 'whackLabel');
+    changeScene('rave', 'drop', 'whack', 'jam', 'whackLabel');
     record(bans, 'drop');
     return;
   }
@@ -245,30 +268,25 @@ function knock() {
     tooFast ? 'fast' : 'slow',
     'transfer',
     'introduction',
-    'verify',
   ];
-  const text = lines[knocks - 1];
+  const extraKnocks = knocks - lines.length;
+  const text = lines[knocks - 1] || reasons[(round * 2 + 1 + extraKnocks) % reasons.length];
+  if (extraKnocks === 1) showStoryButton('endRound');
   record(bans, text);
-  if (knocks === lines.length) {
-    changeScene('verify', text, 'verifyButton', 'verifyHint', 'verifyLabel');
-  } else {
-    setText(speech, text);
-  }
+  setText(speech, text);
 }
 
-function jam() {
-  const verdict = judgeHit();
+function jam(pressedBeat) {
+  judgeHit(pressedBeat);
   jamHits++;
-  const onBeat = verdict === 'perfect';
   if (jamHits >= djLines.length) {
-    strike(onBeat, 'scratchUp', 'dignityLost');
+    strike('scratchUp', 'dignityLost');
     templeAudio.play('scratch');
   } else {
-    strike(onBeat, jamHits >= 3 ? 'sobs' : 'karmaUp', 'dignityLost');
+    strike(jamHits >= 3 ? 'sobs' : 'karmaUp', 'dignityLost');
     templeAudio.play('squeak', jamHits);
   }
 
-  if (jamHits <= djButtons.length) setText(action.querySelector('span'), djButtons[jamHits - 1]);
   switch (jamHits) {
     case 1:
       monk.classList.add('dazed');
@@ -279,6 +297,7 @@ function jam() {
       setText(soul.querySelector('span'), 'alive');
       soul.disabled = false;
       soul.hidden = false;
+      setText(hint, 'verifySoul');
       break;
     case 4:
       game.classList.add('encore');
@@ -287,9 +306,8 @@ function jam() {
       break;
     case djLines.length:
       monk.classList.add('record');
-      monk.dataset.label = 'scratch';
-      monk.setAttribute('aria-label', translate('scratch'));
       setText(hint, 'scratch');
+      showStoryButton('banDJ');
       break;
   }
 
@@ -302,7 +320,7 @@ function verifySoul() {
   if (soul.hidden || soul.disabled) return;
   soul.disabled = true;
   setText(soul.querySelector('span'), 'stamp');
-  if (jamHits === 3) setText(action.querySelector('span'), 'regret');
+  if (jamHits === 3) setText(hint, 'jam');
   templeAudio.play('ban');
   bans++;
   updateScore();
@@ -329,6 +347,7 @@ function scratchRecord(direction) {
 function stopDrag() {
   drag = null;
   monk.style.removeProperty('--turn');
+  monk.classList.remove('dragging');
 }
 
 function showAppeal() {
@@ -374,6 +393,7 @@ function respond() {
     updateScore();
   }
   changeScene('finish', ending, 'renew', 'replay');
+  document.querySelector('#result b').textContent = points;
   record('obituary', ending);
   burst('enlightened', 'renewed');
 }
@@ -382,6 +402,10 @@ function playAgain() {
   round++;
   knocks = 0;
   reply = 0;
+  points = 0;
+  streak = 0;
+  lastBeat = -1;
+  updateScore();
   timedHits = 0;
   jamHits = 0;
   scratches.left = 0;
@@ -392,24 +416,16 @@ function playAgain() {
   templeAudio.play('reply');
 }
 
-function advance(target) {
+function advance(pressedBeat) {
   switch (game.dataset.phase) {
     case 'knock':
-      knock();
+      knock(pressedBeat);
       break;
     case 'rave':
-      if (target === action && jamHits >= 4) reverseBan();
-      else if (target === action && jamHits === 3 && !soul.disabled) verifySoul();
-      else jam();
+      jam(pressedBeat);
       break;
     case 'verify':
-      if (target === monk) {
-        reverseBan();
-      } else {
-        strike();
-        setText(speech, 'wrongTarget');
-        record(bans, 'failed');
-      }
+      reverseBan();
       break;
     case 'appeal':
       respond();
@@ -420,38 +436,58 @@ function advance(target) {
   }
 }
 
-monk.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
-  scratched = false;
-  if (!monk.classList.contains('record')) return;
-  monk.setPointerCapture(event.pointerId);
-  drag = { id: event.pointerId, start: event.clientX, edge: event.clientX, direction: null };
-});
-monk.addEventListener('pointermove', event => {
+function moveRecord(event) {
   if (event.pointerId !== drag?.id) return;
   const x = event.clientX;
-  monk.style.setProperty('--turn', `${(x - drag.start) / monk.clientWidth * 320}deg`);
+  monk.style.setProperty('--turn', `${(x - drag.start) / event.currentTarget.clientWidth * 320}deg`);
   // Trigger once per stroke, allowing a small wobble before reversing.
   if (drag.direction === 'left') drag.edge = Math.min(drag.edge, x);
   if (drag.direction === 'right') drag.edge = Math.max(drag.edge, x);
   if (Math.abs(x - drag.edge) < 18) return;
   drag.direction = x < drag.edge ? 'left' : 'right';
   drag.edge = x;
-  scratched = true;
   scratchRecord(drag.direction);
-});
-monk.addEventListener('lostpointercapture', event => {
-  if (event.pointerId === drag?.id) stopDrag();
-});
-monk.addEventListener('click', event => {
-  if (event.detail && scratched) return;
-  advance(monk);
-});
+}
+
+for (const button of [monk, action]) {
+  // Judge the press, even when the player releases the button after the beat.
+  let pressedBeat;
+  let scratched = false;
+  button.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    pressedBeat = templeAudio.beat();
+    scratched = false;
+    if (!monk.classList.contains('record')) return;
+    button.setPointerCapture(event.pointerId);
+    monk.classList.add('dragging');
+    drag = { id: event.pointerId, start: event.clientX, edge: event.clientX, direction: null };
+  });
+  button.addEventListener('pointermove', moveRecord);
+  button.addEventListener('lostpointercapture', event => {
+    if (event.pointerId !== drag?.id) return;
+    scratched = !!drag.direction;
+    stopDrag();
+  });
+  button.addEventListener('click', event => {
+    if (event.detail && scratched) return;
+    advance(event.detail ? pressedBeat : undefined);
+  });
+}
 soul.addEventListener('click', verifySoul);
 soul.addEventListener('animationend', event => {
   if (event.animationName === 'exile') soul.hidden = true;
 });
-action.addEventListener('click', () => advance(action));
+story.addEventListener('click', () => {
+  if (story.hidden) return;
+  if (game.dataset.phase === 'rave') {
+    reverseBan();
+  } else {
+    rating.hidden = true;
+    streak = 0;
+    changeScene('verify', 'verify', 'verifyButton', 'verifyHint');
+    record('claude', 'verify');
+  }
+});
 document.addEventListener('keydown', event => {
   if (log.open || event.altKey || event.metaKey || event.ctrlKey) return;
   if (monk.classList.contains('record') && ['ArrowLeft', 'ArrowRight'].includes(event.code)) {
@@ -460,9 +496,9 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (event.code !== 'Space') return;
-  if (event.target.closest('.tools, #soul') && event.target.matches(':focus-visible')) return;
+  if (event.target.closest('.tools, #soul, #story') && event.target.matches(':focus-visible')) return;
   event.preventDefault();
-  if (!event.repeat) advance(monk);
+  if (!event.repeat) advance();
 });
 document.addEventListener('keyup', event => {
   // Touch browsers can still activate the focused button on Space release.
