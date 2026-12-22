@@ -1,0 +1,50 @@
+MIT NO Claude License, Version 1.0
+
+Copyright (c) 2026 DaZuiZui and the noClaude contributors
+
+This is a custom, MIT-derived source-available license.
+
+Scope
+
+"Project Materials" means the original code, documentation, artwork, music,
+audio and other content of noClaude, including excerpts and the portions
+of modified, translated or converted works that derive from that content.
+
+"Claude" means any model in Anthropic's Claude family, regardless of
+version, provider, hosting arrangement or interface.
+
+Third-party materials identified as separately licensed are governed by
+their own licenses. In particular, assets/fusion.woff2 is distributed under
+the SIL Open Font License 1.1 included in assets/font-licenses.txt.
+
+Permission and conditions
+
+Anyone receiving a copy of the Project Materials may, free of charge, use,
+copy, modify, merge, publish, distribute, sublicense and sell copies of the
+Project Materials, and allow others to do so, subject to all of the following
+conditions.
+
+1. Preserve the copyright notice above and this license in full in all
+   copies or substantial portions of the Project Materials. Any distribution
+   or sublicense, including of a modified work, must preserve these conditions
+   for the Project Materials it contains.
+
+2. You may not use the Project Materials to train or fine-tune Claude, or
+   compile, prepare or supply datasets containing the Project Materials for
+   that purpose.
+
+3. You may not submit or otherwise provide the Project Materials to Claude
+   for any processing, or direct Claude to retrieve them. This covers manual
+   and automated use, directly or through intermediaries such as Claude Code,
+   APIs, editor extensions, third-party services and agent workflows. It
+   includes prompts, attachments and retrieved context for tasks such as
+   inference, review, analysis, summarization, translation and editing.
+
+Disclaimer
+
+THE PROJECT MATERIALS ARE PROVIDED "AS IS". TO THE EXTENT PERMITTED BY LAW,
+THE AUTHORS AND COPYRIGHT HOLDERS DISCLAIM ALL EXPRESS AND IMPLIED
+WARRANTIES, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE
+AND NON-INFRINGEMENT. THEY ACCEPT NO LIABILITY FOR ANY CLAIM, DAMAGE OR
+OTHER LOSS ARISING FROM THE PROJECT MATERIALS OR THEIR USE OR DISTRIBUTION,
+WHETHER UNDER CONTRACT, TORT OR ANY OTHER LEGAL THEORY.
