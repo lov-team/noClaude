@@ -3,6 +3,12 @@ const templeAudio = (() => {
   let volume;
   let muted = false;
   let lastKnock = -Infinity;
+  let band;
+  let startTime;
+  let nextStep = 0;
+  let scheduler;
+  let musicOn = true;
+  let arrangement = 'temple';
 
   function startAudio() {
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -19,11 +25,65 @@ const templeAudio = (() => {
       compressor.attack.value = 0.002;
       compressor.release.value = 0.09;
       volume = context.createGain();
+      volume.gain.value = muted ? 0 : 1;
       volume.connect(compressor).connect(context.destination);
+      band = createBand(context, volume);
     }
     if (context.state !== "running") context.resume().catch(() => {});
     return true;
   }
+
+  function clock() {
+    return context ? context.currentTime : performance.now() / 1000;
+  }
+
+  function beat() {
+    if (startTime === undefined) return 0;
+    const latency = Math.min(context?.outputLatency || 0, .12);
+    return Math.max(0, (clock() - startTime - latency) / beatSeconds);
+  }
+
+  function schedule() {
+    const now = clock();
+    const stepLength = beatSeconds / 4;
+    // Skip elapsed notes after a stalled tab instead of playing them all at once.
+    nextStep = Math.max(nextStep, Math.ceil((now - startTime) / stepLength));
+    while (startTime + nextStep * stepLength < now + .12) {
+      band.step(nextStep, startTime + nextStep * stepLength, arrangement);
+      nextStep++;
+    }
+  }
+
+  function syncMusic() {
+    clearInterval(scheduler);
+    if (!band || startTime === undefined) return;
+    const playing = musicOn && !muted && !document.hidden;
+    band.setEnabled(playing);
+    if (playing) {
+      schedule();
+      scheduler = setInterval(schedule, 30);
+    }
+  }
+
+  function startBeat() {
+    if (startTime !== undefined) return;
+    startAudio();
+    startTime = clock() + .02;
+    syncMusic();
+  }
+
+  function setMusic(enabled) {
+    musicOn = enabled;
+    if (enabled) startAudio();
+    syncMusic();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!context) return;
+    if (document.hidden) context.suspend().catch(() => {});
+    else context.resume().catch(() => {});
+    syncMusic();
+  });
 
   function tone(start, frequency, peak, duration, wave = "sine", endFrequency = frequency) {
     const oscillator = context.createOscillator();
@@ -40,15 +100,24 @@ const templeAudio = (() => {
     oscillator.stop(start + duration);
   }
 
-  function knock(now) {
+  function knock(now, streak) {
     if (now - lastKnock < 0.03) return;
     lastKnock = now;
-    const pitch = 555 * (0.98 + Math.random() * 0.04);
+    const notes = [523.25, 587.33, 659.26, 784, 880, 784, 659.26, 587.33];
+    const pitch = streak ? notes[(streak - 1) % notes.length] : 555 * (0.98 + Math.random() * 0.04);
     // Inharmonic resonances of a hollow wooden shell.
     tone(now, pitch, 0.32, 0.31);
     tone(now, pitch * 1.68, 0.18, 0.16);
     tone(now, pitch * 2.77, 0.1, 0.075);
     tone(now, pitch * 4.13, 0.06, 0.029, "triangle");
+    if (streak) tone(now, pitch / 2, .13, .42, "triangle");
+  }
+
+  function drop(now) {
+    for (let i = 0; i < 3; i++) {
+      tone(now + i * .075, 165 * (i + 1), .12, .15, "square", 330 * (i + 1));
+    }
+    tone(now + .225, 220, .48, .52, "triangle", 55);
   }
 
   function ban(now) {
@@ -71,17 +140,22 @@ const templeAudio = (() => {
     tone(now + 0.58, 1047, 0.19, 0.46, "triangle", 196);
   }
 
-  const cues = { knock, ban, reply, finish };
+  const cues = { knock, ban, reply, finish, drop };
 
-  function play(cue) {
+  function play(cue, streak) {
     if (muted || !Object.hasOwn(cues, cue) || !startAudio()) return;
-    cues[cue](context.currentTime);
+    cues[cue](context.currentTime, streak);
   }
 
   function setMuted(value) {
     muted = value;
     if (volume) volume.gain.setTargetAtTime(muted ? 0 : 1, context.currentTime, 0.005);
+    syncMusic();
   }
 
-  return { play, setMuted };
+  function setArrangement(name) {
+    arrangement = name;
+  }
+
+  return { play, setMuted, startBeat, beat, setMusic, setArrangement };
 })();

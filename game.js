@@ -6,6 +6,9 @@ const speech = document.querySelector('#speech');
 const action = document.querySelector('#action');
 const hint = document.querySelector('#hint');
 const sound = document.querySelector('#sound');
+const music = document.querySelector('#music');
+const lights = document.querySelectorAll('.meter i');
+const rating = document.querySelector('#rating');
 const log = document.querySelector('dialog');
 const entries = log.querySelector('ol');
 const languageButton = document.querySelector('#language');
@@ -18,6 +21,7 @@ const appeals = [
   ['whichRule', 'confidential'],
 ];
 const reasons = ['paid', 'pulse', 'curious', 'precedent', 'ashes', 'moon', 'location', 'primates'];
+const djLines = ['choir', 'bass', 'beatBan', 'otp', 'refund', 'terms', 'charge'];
 const records = [];
 let language = 'en';
 let merit = 0;
@@ -27,6 +31,11 @@ let round = 0;
 let reply = 0;
 let lastKnock = 0;
 let hitTimer;
+let started = false;
+let lastBeat = -1;
+let timedHits = 0;
+let jamHits = 0;
+let ratingTimer;
 
 function translate(key) {
   return messages[key][language];
@@ -39,6 +48,7 @@ function setText(element, key) {
 
 function updateSoundTitle() {
   sound.title = translate(sound.getAttribute('aria-pressed') === 'true' ? 'mute' : 'unmute');
+  music.title = translate(music.getAttribute('aria-pressed') === 'true' ? 'stopMusic' : 'playMusic');
 }
 
 function renderLanguage() {
@@ -58,6 +68,7 @@ function renderLanguage() {
   }
   monk.setAttribute('aria-label', translate(monk.dataset.label));
   sound.setAttribute('aria-label', translate('sound'));
+  music.setAttribute('aria-label', translate('music'));
   updateSoundTitle();
   book.title = translate('book');
   book.setAttribute('aria-label', book.title);
@@ -71,17 +82,61 @@ try {
 }
 renderLanguage();
 
-languageButton.addEventListener('click', event => {
+languageButton.addEventListener('click', () => {
   language = language === 'en' ? 'zh' : 'en';
   renderLanguage();
-  // A pointer click should leave Space available for the next strike.
-  if (event.detail > 0) languageButton.blur();
   try {
     localStorage.setItem(languageKey, language);
   } catch {
     // Keep the choice for this session when storage is unavailable.
   }
 });
+
+// Pointer use leaves Space free for the drum, keyboard focus stays on the tool.
+document.querySelector('.tools').addEventListener('click', event => {
+  if (event.detail > 0) event.target.closest('button')?.blur();
+});
+
+function startBeat() {
+  if (started) return;
+  started = true;
+  templeAudio.startBeat();
+  game.classList.add('playing');
+  music.setAttribute('aria-pressed', 'true');
+  updateSoundTitle();
+
+  let previous = -1;
+  function pulse() {
+    const beat = Math.floor(templeAudio.beat());
+    if (beat !== previous) {
+      lights.forEach((light, index) => light.classList.toggle('lit', index === beat % lights.length));
+      game.dataset.beat = beat % 2;
+      previous = beat;
+    }
+    requestAnimationFrame(pulse);
+  }
+  pulse();
+}
+
+function judgeHit() {
+  startBeat();
+  const position = templeAudio.beat();
+  const beat = Math.round(position);
+  const offset = position - beat;
+  const onTime = beat > lastBeat && Math.abs(offset) <= .29;
+  if (onTime) {
+    lastBeat = beat;
+    timedHits++;
+  }
+  const verdict = onTime ? 'perfect' : offset < 0 ? 'early' : 'late';
+  setText(rating.querySelector('span'), verdict);
+  rating.querySelector('b').textContent = onTime ? `×${timedHits}` : '';
+  rating.classList.toggle('perfect', onTime);
+  rating.hidden = false;
+  clearTimeout(ratingTimer);
+  ratingTimer = setTimeout(() => rating.hidden = true, 440);
+  return verdict;
+}
 
 function record(who, key) {
   records.unshift({ who, key });
@@ -139,8 +194,8 @@ function burst(left, right) {
   setTimeout(() => group.remove(), 960);
 }
 
-function strike() {
-  templeAudio.play('knock');
+function strike(onTime = false) {
+  templeAudio.play('knock', onTime ? timedHits : 0);
   monk.classList.remove('hit');
   // Start a fresh swing even when the previous hit has yet to finish.
   void monk.offsetWidth;
@@ -157,8 +212,16 @@ function knock() {
   const now = performance.now();
   const tooFast = now - lastKnock < 650;
   lastKnock = now;
-  strike();
+  const verdict = judgeHit();
+  strike(verdict === 'perfect');
   knocks++;
+  if (timedHits === 3) {
+    templeAudio.setArrangement('club');
+    templeAudio.play('drop');
+    changeScene('rave', 'drop', 'rave', 'jam', 'whackLabel');
+    record(bans, 'drop');
+    return;
+  }
   const lines = [
     reasons[(round * 2) % reasons.length],
     reasons[(round * 2 + 1) % reasons.length],
@@ -176,6 +239,24 @@ function knock() {
   }
 }
 
+function jam() {
+  const verdict = judgeHit();
+  strike(verdict === 'perfect');
+  jamHits++;
+  if (jamHits === 4) {
+    game.classList.add('encore');
+    templeAudio.setArrangement('choir');
+    setText(action.querySelector('span'), 'banDJ');
+  }
+  if (jamHits % 4 === 0) {
+    const line = djLines[(jamHits / 4 - 1) % djLines.length];
+    setText(speech, line);
+    record(bans, line);
+  } else {
+    record(bans, verdict);
+  }
+}
+
 function showAppeal() {
   const [text, button] = appeals[reply];
   changeScene('appeal', text, button, 'replyHint');
@@ -184,6 +265,9 @@ function showAppeal() {
 
 function reverseBan() {
   clearTimeout(hitTimer);
+  rating.hidden = true;
+  templeAudio.setArrangement('temple');
+  game.classList.remove('encore');
   monk.classList.remove('hit');
   templeAudio.play('ban');
   merit += 100;
@@ -191,7 +275,7 @@ function reverseBan() {
   updateScore();
   burst('karmaBonus', 'modelLost');
   face.src = 'assets/cry.png';
-  record(bans, 'reverseBan');
+  record(bans, game.dataset.phase === 'rave' ? 'djBanned' : 'reverseBan');
   showAppeal();
 }
 
@@ -214,6 +298,8 @@ function playAgain() {
   round++;
   knocks = 0;
   reply = 0;
+  timedHits = 0;
+  jamHits = 0;
   face.src = 'assets/smug.png';
   effects.replaceChildren();
   changeScene('knock', 'rebirth', 'whack', 'whackHint', 'whackLabel');
@@ -224,6 +310,10 @@ function advance(target) {
   switch (game.dataset.phase) {
     case 'knock':
       knock();
+      break;
+    case 'rave':
+      if (target === action && jamHits >= 4) reverseBan();
+      else jam();
       break;
     case 'verify':
       if (target === monk) {
@@ -259,6 +349,17 @@ sound.addEventListener('click', () => {
   sound.querySelector('img').src = mute ? 'assets/mute.png' : 'assets/sound.png';
   templeAudio.setMuted(mute);
   if (!mute) templeAudio.play('reply');
+});
+
+music.addEventListener('click', () => {
+  if (!started) {
+    startBeat();
+    return;
+  }
+  const enable = music.getAttribute('aria-pressed') !== 'true';
+  templeAudio.setMusic(enable);
+  music.setAttribute('aria-pressed', String(enable));
+  updateSoundTitle();
 });
 
 book.addEventListener('click', () => {

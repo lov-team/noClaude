@@ -7,6 +7,8 @@
   <title>Claude Karma · noClaude</title>
   <link rel="icon" href="assets/lotus.png">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="rhythm.css">
+  <script defer src="music.js"></script>
   <script defer src="audio.js"></script>
   <script defer src="messages.js"></script>
   <script defer src="game.js"></script>
@@ -14,6 +16,11 @@
 <body>
   <main id="game" data-phase="knock">
     <div class="landscape" aria-hidden="true"></div>
+    <div class="club" aria-hidden="true">
+      <div class="beams"></div>
+      <img class="disco" src="assets/disco.png" alt="">
+      <div class="choir"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
     <div class="sky" aria-hidden="true">
       <i class="lantern"></i><i class="lantern"></i><i class="lantern"></i><i class="lantern"></i>
       <i class="lantern"></i><i class="lantern"></i>
@@ -25,7 +32,8 @@
       </div>
       <div class="tools">
         <button class="frame" id="language" lang="zh-CN">中文</button>
-        <button class="frame" id="sound" aria-label="Sound effects" aria-pressed="true" title="Mute sound"><img src="assets/sound.png" alt=""></button>
+        <button class="frame" id="music" aria-label="Background music" aria-pressed="false" title="Play music"><span aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+        <button class="frame" id="sound" aria-label="All sound" aria-pressed="true" title="Mute sound"><img src="assets/sound.png" alt=""></button>
         <button class="frame" id="book" aria-label="Ban Log" title="Ban Log" aria-haspopup="dialog"><img src="assets/book.png" alt=""></button>
       </div>
     </header>
@@ -41,16 +49,19 @@
           <img src="assets/monk.png" alt="">
           <img class="face" src="assets/smug.png" alt="">
           <img class="face impact" src="assets/ouch.png" alt="">
+          <img class="dj" src="assets/dj.png" alt="">
         </span>
         <img class="immortal" src="assets/immortal-en.png" alt="">
         <img class="mallet" src="assets/mallet.png" alt="">
       </button>
       <div class="stamp" aria-hidden="true" data-text="stamp">BANNED</div>
       <div id="effects" aria-hidden="true"></div>
+      <div id="rating" aria-hidden="true" hidden><span></span> <b></b></div>
     </div>
+    <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="controls">
       <button id="action"><span data-text="whack">Bonk Claude</span></button>
-      <div class="hint"><span id="hint" data-text="whackHint">Tap Claude</span><span class="keyboard"> <span data-text="keyHint">or press</span> <kbd data-text="space">Space</kbd></span></div>
+      <div class="hint"><span id="hint" data-text="whackHint">Hit 3 beats to unlock DJ mode</span><span class="keyboard"> <span data-text="keyHint">or press</span> <kbd data-text="space">Space</kbd></span></div>
     </div>
   </main>
   <dialog aria-labelledby="log-title">
