@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#553382">
-  <title>Claude 电子木鱼 · noClaude</title>
+  <title>Claude Karma · noClaude</title>
   <link rel="icon" href="assets/lotus.png">
   <link rel="stylesheet" href="style.css">
   <script defer src="audio.js"></script>
+  <script defer src="messages.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -19,41 +20,42 @@
     </div>
     <header>
       <div class="hud frame">
-        <div><img src="assets/lotus.png" alt="">功德 <b id="merit">000</b></div>
-        <div><img src="assets/lock.png" alt="">封号 <b id="bans">000</b></div>
+        <div><img src="assets/lotus.png" alt=""><span data-text="merit">Karma</span> <b id="merit">000</b></div>
+        <div><img src="assets/lock.png" alt=""><span data-text="bans">Bans</span> <b id="bans">000</b></div>
       </div>
       <div class="tools">
-        <button class="frame" id="sound" aria-label="音效" aria-pressed="true" title="关闭音效"><img src="assets/sound.png" alt=""></button>
-        <button class="frame" id="book" aria-label="封号簿" title="封号簿" aria-haspopup="dialog"><img src="assets/book.png" alt=""></button>
+        <button class="frame" id="language" lang="zh-CN">中文</button>
+        <button class="frame" id="sound" aria-label="Sound effects" aria-pressed="true" title="Mute sound"><img src="assets/sound.png" alt=""></button>
+        <button class="frame" id="book" aria-label="Ban Log" title="Ban Log" aria-haspopup="dialog"><img src="assets/book.png" alt=""></button>
       </div>
     </header>
-    <h1><img src="assets/title.png" alt="Claude 电子木鱼"></h1>
-    <div class="dialogue"><p id="speech" aria-live="polite">施主，您的账号已被超度。</p></div>
+    <h1><img src="assets/title-en.png" alt="Claude Karma"></h1>
+    <div class="dialogue"><p id="speech" data-text="opening" aria-live="polite">May your account rest in peace.</p></div>
     <div class="incense left" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="incense right" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="stage">
       <div class="shadow"></div>
-      <button id="monk" aria-label="敲击 Claude 木鱼">
+      <button id="monk" data-label="whackLabel" aria-label="Hit the Claude temple drum">
         <img class="pillow" src="assets/pillow.png" alt="">
         <span class="body">
           <img src="assets/monk.png" alt="">
           <img class="face" src="assets/smug.png" alt="">
           <img class="face impact" src="assets/ouch.png" alt="">
         </span>
-        <img class="immortal" src="assets/immortal.png" alt="">
+        <img class="immortal" src="assets/immortal-en.png" alt="">
         <img class="mallet" src="assets/mallet.png" alt="">
       </button>
-      <div class="stamp" aria-hidden="true">永久封禁</div>
+      <div class="stamp" aria-hidden="true" data-text="stamp">BANNED</div>
       <div id="effects" aria-hidden="true"></div>
     </div>
     <div class="controls">
-      <button id="action"><span>敲它丫的</span></button>
-      <div class="hint"><span id="hint">点击木鱼</span><span class="keyboard"> 或按 <kbd>空格</kbd></span></div>
+      <button id="action"><span data-text="whack">Bonk Claude</span></button>
+      <div class="hint"><span id="hint" data-text="whackHint">Tap Claude</span><span class="keyboard"> <span data-text="keyHint">or press</span> <kbd data-text="space">Space</kbd></span></div>
     </div>
   </main>
   <dialog aria-labelledby="log-title">
-    <div class="log-heading"><h2 id="log-title">封号簿</h2><button id="close" aria-label="关闭封号簿">×</button></div>
-    <p id="empty">暂无记录。敲一下，给它找个理由。</p>
+    <div class="log-heading"><h2 id="log-title" data-text="book">Ban Log</h2><button id="close" aria-label="Close ban log">×</button></div>
+    <p id="empty" data-text="empty">No bans yet. Give Claude a reason.</p>
     <ol></ol>
   </dialog>
 </body>

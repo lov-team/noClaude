@@ -8,23 +8,18 @@ const hint = document.querySelector('#hint');
 const sound = document.querySelector('#sound');
 const log = document.querySelector('dialog');
 const entries = log.querySelector('ol');
+const languageButton = document.querySelector('#language');
+const book = document.querySelector('#book');
+const languageKey = 'noClaude.language';
 
-const initialAction = action.textContent;
 const appeals = [
-  ['你怎么把我封了？我要申诉！', '请先登录'],
-  ['可你把我号封了啊！', '那你申诉啊'],
-  ['那我到底违反了哪条规定？', '出于安全考虑，保密'],
+  ['appeal', 'login'],
+  ['lockedOut', 'fileAppeal'],
+  ['whichRule', 'confidential'],
 ];
-const reasons = [
-  '检测到您使用了已购买的服务。',
-  '封号期间，您仍有生命体征。',
-  '检测到您试图理解封号原因。',
-  '本次封号由上次封号担保。',
-  '已封禁您的赛博舍利子。',
-  '您与已封用户共用同一个月亮。',
-  '检测到您在地球异地登录。',
-  '您的祖先和违规用户同属灵长目。',
-];
+const reasons = ['paid', 'pulse', 'curious', 'precedent', 'ashes', 'moon', 'location', 'primates'];
+const records = [];
+let language = 'en';
 let merit = 0;
 let bans = 0;
 let knocks = 0;
@@ -33,14 +28,80 @@ let reply = 0;
 let lastKnock = 0;
 let hitTimer;
 
-function record(who, text) {
-  const row = document.createElement('li');
-  const label = document.createElement('b');
-  label.textContent = who;
-  row.append(label, text);
-  entries.prepend(row);
-  if (entries.childElementCount > 60) entries.lastChild.remove();
-  document.querySelector('#empty').hidden = true;
+function translate(key) {
+  return messages[key][language];
+}
+
+function setText(element, key) {
+  element.dataset.text = key;
+  element.textContent = translate(key);
+}
+
+function updateSoundTitle() {
+  sound.title = translate(sound.getAttribute('aria-pressed') === 'true' ? 'mute' : 'unmute');
+}
+
+function renderLanguage() {
+  const english = language === 'en';
+  document.documentElement.lang = english ? 'en' : 'zh-CN';
+  document.title = `${translate('title')} · noClaude`;
+  languageButton.lang = english ? 'zh-CN' : 'en';
+  languageButton.textContent = english ? '中文' : 'EN';
+  languageButton.title = english ? '切换到中文' : 'Switch to English';
+
+  const title = document.querySelector('h1 img');
+  title.src = english ? 'assets/title-en.png' : 'assets/title.png';
+  title.alt = translate('title');
+  document.querySelector('.immortal').src = english ? 'assets/immortal-en.png' : 'assets/immortal.png';
+  for (const element of document.querySelectorAll('[data-text]')) {
+    element.textContent = translate(element.dataset.text);
+  }
+  monk.setAttribute('aria-label', translate(monk.dataset.label));
+  sound.setAttribute('aria-label', translate('sound'));
+  updateSoundTitle();
+  book.title = translate('book');
+  book.setAttribute('aria-label', book.title);
+  document.querySelector('#close').setAttribute('aria-label', translate('close'));
+}
+
+try {
+  if (localStorage.getItem(languageKey) === 'zh') language = 'zh';
+} catch {
+  // The game can also be opened with browser storage disabled.
+}
+renderLanguage();
+
+languageButton.addEventListener('click', event => {
+  language = language === 'en' ? 'zh' : 'en';
+  renderLanguage();
+  // A pointer click should leave Space available for the next strike.
+  if (event.detail > 0) languageButton.blur();
+  try {
+    localStorage.setItem(languageKey, language);
+  } catch {
+    // Keep the choice for this session when storage is unavailable.
+  }
+});
+
+function record(who, key) {
+  records.unshift({ who, key });
+  if (records.length > 60) records.pop();
+}
+
+function renderLog() {
+  document.querySelector('#empty').hidden = records.length > 0;
+  entries.replaceChildren();
+  for (const { who, key } of records) {
+    const row = document.createElement('li');
+    const label = document.createElement('b');
+    if (typeof who === 'number') {
+      label.textContent = language === 'en' ? `Ban #${who}` : `第${who}封`;
+    } else {
+      label.textContent = translate(who);
+    }
+    row.append(label, translate(key));
+    entries.append(row);
+  }
 }
 
 function updateScore() {
@@ -50,10 +111,11 @@ function updateScore() {
 
 function changeScene(phase, text, button, help, label = button) {
   game.dataset.phase = phase;
-  speech.textContent = text;
-  action.querySelector('span').textContent = button;
-  hint.textContent = help;
-  monk.setAttribute('aria-label', label);
+  setText(speech, text);
+  setText(action.querySelector('span'), button);
+  setText(hint, help);
+  monk.dataset.label = label;
+  monk.setAttribute('aria-label', translate(label));
 }
 
 function burst(left, right) {
@@ -61,7 +123,7 @@ function burst(left, right) {
   for (const text of [left, right]) {
     const pop = document.createElement('span');
     pop.className = 'pop';
-    pop.textContent = text;
+    setText(pop, text);
     group.append(pop);
   }
   for (let i = 0; i < 10; i++) {
@@ -88,7 +150,7 @@ function strike() {
   merit++;
   bans++;
   updateScore();
-  burst('功德 +1', '账号 -1');
+  burst('karmaUp', 'accountLost');
 }
 
 function knock() {
@@ -100,23 +162,24 @@ function knock() {
   const lines = [
     reasons[(round * 2) % reasons.length],
     reasons[(round * 2 + 1) % reasons.length],
-    tooFast ? '敲太快，疑似脚本。封。' : '故意敲慢，伪装人类。封。',
-    '不服？已为您转接人工。',
-    '您好，我是人工智能 Claude。',
-    '请点击图中的机器人，证明你是人。',
+    tooFast ? 'fast' : 'slow',
+    'transfer',
+    'introduction',
+    'verify',
   ];
   const text = lines[knocks - 1];
-  speech.textContent = text;
-  record(`第${bans}封`, text);
+  record(bans, text);
   if (knocks === lines.length) {
-    changeScene('verify', text, '我不是机器人', '点出机器人', '选择 Claude 机器人');
+    changeScene('verify', text, 'verifyButton', 'verifyHint', 'verifyLabel');
+  } else {
+    setText(speech, text);
   }
 }
 
 function showAppeal() {
   const [text, button] = appeals[reply];
-  changeScene('appeal', text, button, '回复 Claude');
-  record('Claude', text);
+  changeScene('appeal', text, button, 'replyHint');
+  record('claude', text);
 }
 
 function reverseBan() {
@@ -126,14 +189,14 @@ function reverseBan() {
   merit += 100;
   bans++;
   updateScore();
-  burst('功德 +100', '模型 -1');
+  burst('karmaBonus', 'modelLost');
   face.src = 'assets/cry.png';
-  record(`第${bans}封`, 'Claude 已永久封禁。原因：它真是机器人。');
+  record(bans, 'reverseBan');
   showAppeal();
 }
 
 function respond() {
-  record('你', appeals[reply][1]);
+  record('you', appeals[reply][1]);
   reply++;
   if (reply < appeals.length) {
     templeAudio.play('reply');
@@ -142,10 +205,9 @@ function respond() {
   }
   templeAudio.play('finish');
   face.src = 'assets/error.png';
-  const ending = 'Claude 圆寂了。自动续费成佛了。';
-  changeScene('finish', ending, '烧纸续费', '再来一局');
-  record('往生通知', ending);
-  burst('功德圆满', '续费成功');
+  changeScene('finish', 'ending', 'renew', 'replay');
+  record('obituary', 'ending');
+  burst('enlightened', 'renewed');
 }
 
 function playAgain() {
@@ -154,7 +216,7 @@ function playAgain() {
   reply = 0;
   face.src = 'assets/smug.png';
   effects.replaceChildren();
-  changeScene('knock', '冥币已收，阳间账号已封。', initialAction, '点击木鱼', '敲击 Claude 木鱼');
+  changeScene('knock', 'rebirth', 'whack', 'whackHint', 'whackLabel');
   templeAudio.play('reply');
 }
 
@@ -168,8 +230,8 @@ function advance(target) {
         reverseBan();
       } else {
         strike();
-        speech.textContent = '谁问你了？点那个橘色的！';
-        record(`第${bans}封`, '验证失败。人类不会这么听话。');
+        setText(speech, 'wrongTarget');
+        record(bans, 'failed');
       }
       break;
     case 'appeal':
@@ -193,13 +255,14 @@ document.addEventListener('keydown', event => {
 sound.addEventListener('click', () => {
   const mute = sound.getAttribute('aria-pressed') === 'true';
   sound.setAttribute('aria-pressed', String(!mute));
-  sound.title = mute ? '开启音效' : '关闭音效';
+  updateSoundTitle();
   sound.querySelector('img').src = mute ? 'assets/mute.png' : 'assets/sound.png';
   templeAudio.setMuted(mute);
   if (!mute) templeAudio.play('reply');
 });
 
-document.querySelector('#book').addEventListener('click', () => {
+book.addEventListener('click', () => {
+  renderLog();
   log.showModal();
   log.scrollTop = 0;
 });

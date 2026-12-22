@@ -87,6 +87,7 @@ header {
 .hud div + div b { color: #ff896d; }
 .tools { gap: .65em; }
 .tools button { width: 2.35em; display: grid; place-items: center; }
+#language { width: 3.45em; color: #ffdf83; }
 .tools img { width: 1.49em; }
 .tools button:active { transform: translateY(var(--border)); box-shadow: inset 0 0 0 2px #894251; }
 
@@ -125,6 +126,7 @@ h1::after { left: 101%; scale: -1 1; animation-delay: -.85s; }
   background: var(--cream);
   padding: .38em .75em .51em 1em;
   text-align: center;
+  text-wrap: balance;
   line-height: 1.2;
   max-width: 90vw;
   position: relative;
@@ -260,6 +262,7 @@ h1::after { left: 101%; scale: -1 1; animation-delay: -.85s; }
   background: #9e451b;
   clip-path: polygon(0 36%,36% 36%,36% 0,64% 0,64% 36%,100% 36%,100% 64%,64% 64%,64% 100%,36% 100%,36% 64%,0 64%);
 }
+html:lang(en) #action { letter-spacing: .015em; }
 #action:active {
   translate: 0 .22em;
   box-shadow: inset 0 .12em #e89021, 0 0 0 .13em #39142a, 0 .12em 0 .12em #33142c;
@@ -366,15 +369,18 @@ li b { color: #c03929; font-weight: 400; margin-right: .6em; }
   .lantern:nth-child(3), .lantern:nth-child(6) { display: none; }
 }
 @media (max-aspect-ratio: 4/5) {
-  header { inset: max(2.7dvh, env(safe-area-inset-top)) 4% auto; font-size: min(4.05vw, 2.42dvh); }
-  .tools { gap: .55em; }
+  header { inset: max(2.7dvh, env(safe-area-inset-top)) 3% auto; font-size: min(3.9vw, 2.42dvh); }
+  .tools { gap: .35em; }
   .tools button { width: 2.65em; height: 2.65em; }
-  .hud { padding: 0 .55em; height: 2.65em; }
-  .hud div + div { margin-left: .45em; padding-left: .45em; }
+  .hud { padding: 0 .46em; height: 2.65em; }
+  .hud div + div { margin-left: .35em; padding-left: .35em; }
+  .hud div { gap: .15em; }
+  .hud img { width: 1.23em; }
   h1 { top: 14%; width: min(82vw, 66dvh); }
   h1::before { left: -9%; }
   h1::after { left: 100%; }
   .dialogue { top: 29%; }
+  html:lang(en) .dialogue { font-size: min(4.5vw, 2.35dvh); }
   .mallet { top: -6%; right: -18%; width: 38%; }
   .incense { width: 13vw; bottom: 18%; }
   .incense.left { left: 8%; }
@@ -382,9 +388,11 @@ li b { color: #c03929; font-weight: 400; margin-right: .6em; }
   .stamp { right: -9%; bottom: 19%; }
   .pop:first-child { right: 82%; }
   .pop + .pop { left: 82%; }
+  html:lang(en) .pop { font-size: 4.15vw; }
   .controls { top: 79.5%; }
   .hint { font-size: min(4.4vw, 2.4dvh); }
   #action { font-size: min(6.75vw, 3.5dvh); height: 2.4em; }
+  html:lang(en) #action { font-size: min(6vw, 3.5dvh); }
 }
 @media (pointer: coarse) { .keyboard { display: none; } }
 @media (max-height: 520px) {
