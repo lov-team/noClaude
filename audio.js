@@ -3,6 +3,7 @@ const templeAudio = (() => {
   let volume;
   let muted = false;
   let lastKnock = -Infinity;
+  let lastReaction = -Infinity;
   let band;
   let startTime;
   let nextStep = 0;
@@ -24,9 +25,12 @@ const templeAudio = (() => {
       compressor.threshold.value = -10;
       compressor.attack.value = 0.002;
       compressor.release.value = 0.09;
+      // Leave headroom for a scratch and a drum hit on the same downbeat.
+      const master = context.createGain();
+      master.gain.value = .75;
       volume = context.createGain();
       volume.gain.value = muted ? 0 : 1;
-      volume.connect(compressor).connect(context.destination);
+      volume.connect(compressor).connect(master).connect(context.destination);
       band = createBand(context, volume);
     }
     if (context.state !== "running") context.resume().catch(() => {});
@@ -120,6 +124,25 @@ const templeAudio = (() => {
     tone(now + .225, 220, .48, .52, "triangle", 55);
   }
 
+  function squeak(now, hit) {
+    if (now - lastReaction < .085) return;
+    lastReaction = now;
+    const pitch = [440, 523, 659, 784][(hit - 1) % 4];
+    tone(now + .035, pitch, .14, .12, "triangle", pitch * 1.9);
+    tone(now + .105, pitch * 1.9, .13, .26, "triangle", pitch * .45);
+    tone(now + .04, 130, .21, .17, "sine", 55);
+  }
+
+  function scratch(now, direction) {
+    if (now - lastReaction < .08) return;
+    lastReaction = now;
+    const [from, to] = direction === 'left' ? [110, 830] : [830, 110];
+    for (const factor of [1, 1.06]) {
+      tone(now, from * factor, .068, .17, "sawtooth", to);
+      tone(now + .1, to * factor, .048, .14, "sawtooth", from * .82);
+    }
+  }
+
   function ban(now) {
     tone(now, 195, 0.5, 0.28, "triangle", 60);
     tone(now, 735, 0.21, 0.049, "triangle", 210);
@@ -140,11 +163,11 @@ const templeAudio = (() => {
     tone(now + 0.58, 1047, 0.19, 0.46, "triangle", 196);
   }
 
-  const cues = { knock, ban, reply, finish, drop };
+  const cues = { knock, ban, reply, finish, drop, squeak, scratch };
 
-  function play(cue, streak) {
+  function play(cue, detail) {
     if (muted || !Object.hasOwn(cues, cue) || !startAudio()) return;
-    cues[cue](context.currentTime, streak);
+    cues[cue](context.currentTime, detail);
   }
 
   function setMuted(value) {
